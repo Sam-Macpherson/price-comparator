@@ -4,7 +4,8 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import ItemPicture from '../components/ItemPicture';
 import PriceHistory from '../components/PriceHistory';
 import PriceTag from '../components/PriceTag';
-import {Chips, Header, PrimaryButton} from '../components/ui';
+import {Chips, Header, PrimaryButton, TextButton} from '../components/ui';
+import {findInCatalog} from '../data/catalog';
 import {PRICE_FONT, useColors} from '../theme';
 import {priceStats} from '../utils/history';
 import {daysBetweenSales, formatDate, lowestSale} from '../utils/prices';
@@ -84,7 +85,7 @@ const KindRow = ({kind, unit, selected, onPress}) => {
  * An item's profile: each kind recorded, then for the chosen one today's cheapest store, how prices have
  * moved, and every record.
  */
-const ItemScreen = ({item, kinds, onKind, unit, onUnit, onBack, onAdd, onEdit}) => {
+const ItemScreen = ({item, kinds, onKind, unit, onUnit, onBack, onAdd, onEdit, onIcon}) => {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const units = unitsFor(item.dimension, 'rate');
@@ -96,7 +97,15 @@ const ItemScreen = ({item, kinds, onKind, unit, onUnit, onBack, onAdd, onEdit}) 
 
   return (
     <View style={[styles.screen, {paddingTop: insets.top, backgroundColor: c.bg}]}>
-      <Header title="" onBack={onBack} />
+      <Header
+        title=""
+        onBack={onBack}
+        action={
+          !findInCatalog(item.name) && (
+            <TextButton text="Change icon" onPress={onIcon} color={c.muted} />
+          )
+        }
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.profile}>
           <ItemPicture name={item.name} traits={item.traits} size={64} />

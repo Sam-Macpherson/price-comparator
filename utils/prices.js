@@ -3,7 +3,8 @@ import {baseRate, dimensionOf, UNITS} from './units';
 /**
  * A record is {id, item, store, price, quantity, unit, date}: `price` dollars bought `quantity` of
  * `unit` on ISO `date`. A shelf rate such as $14.99/lb is a quantity of 1. `sale` is true when it was
- * a sale price, and absent otherwise. `traits` lists qualifiers such as "Cap off", if it has any.
+ * a sale price, and absent otherwise. `traits` lists qualifiers such as "Cap off", if it has any,
+ * and `icon` is the drawing chosen for an item that isn't in the catalog.
  */
 const clean = name => name.trim().replace(/\s+/g, ' ');
 /** A name without capitals, accents or punctuation, so "Zayres" and "Zayre's" are one store. */
@@ -178,6 +179,7 @@ const isRecord = r =>
   Object.hasOwn(UNITS, r.unit) &&
   (r.sale === undefined || typeof r.sale === 'boolean') &&
   (r.traits === undefined || (Array.isArray(r.traits) && r.traits.every(isName))) &&
+  (r.icon === undefined || isName(r.icon)) &&
   typeof r.date === 'string' &&
   !Number.isNaN(Date.parse(r.date));
 

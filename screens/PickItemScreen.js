@@ -5,12 +5,16 @@ import ItemGrid from '../components/ItemGrid';
 import {Field, Header, PrimaryButton} from '../components/ui';
 import {CATALOG, findInCatalog, matchItem} from '../data/catalog';
 import {useColors} from '../theme';
+import {moreItems} from '../utils/icons';
 import {sameName} from '../utils/prices';
 
 const MARGIN = 20;
 
-/** Menu of pictured ingredients and names used before. Anything else can be typed. */
-const PickItemScreen = ({names, initialQuery = '', onPick, onBack}) => {
+/**
+ * Menu of pictured ingredients and names used before. Searching also finds the rest of the icon
+ * library, and anything else can be typed.
+ */
+const PickItemScreen = ({names, initialQuery = '', onPick, onNew, onBack}) => {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState(initialQuery);
@@ -24,10 +28,14 @@ const PickItemScreen = ({names, initialQuery = '', onPick, onBack}) => {
     .map(section => ({...section, names: section.names.filter(name => matchItem(name, query))}))
     .filter(section => section.names.length > 0);
   const typed = query.trim();
+  const more = moreItems(typed, names);
+  if (more.length > 0) {
+    sections.push({title: 'More items', names: more});
+  }
   const isNew =
     typed !== '' &&
     !names.some(name => sameName(name, typed)) &&
-    !sections.some(section => section.names.some(name => matchItem(name, query).exact));
+    !sections.some(section => section.names.some(name => matchItem(name, query)?.exact));
 
   return (
     <KeyboardAvoidingView
@@ -51,7 +59,7 @@ const PickItemScreen = ({names, initialQuery = '', onPick, onBack}) => {
             <Text style={[styles.section, {color: c.ink}]}>{section.title}</Text>
             <ItemGrid
               names={section.names}
-              onPick={name => onPick(name, matchItem(name, query).traits)}
+              onPick={name => onPick(name, matchItem(name, query)?.traits)}
             />
           </View>
         ))}
@@ -63,7 +71,7 @@ const PickItemScreen = ({names, initialQuery = '', onPick, onBack}) => {
       </ScrollView>
       {isNew && (
         <View style={[styles.bottom, {paddingBottom: insets.bottom + 12, borderColor: c.line}]}>
-          <PrimaryButton text={`Use “${typed}”`} onPress={() => onPick(typed)} />
+          <PrimaryButton text={`Add “${typed}”`} onPress={() => onNew(typed)} />
         </View>
       )}
     </KeyboardAvoidingView>

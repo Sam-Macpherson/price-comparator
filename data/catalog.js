@@ -13,11 +13,11 @@ const byWeight = (art, name, traits = [], traitArt = {}) => ({
   unit: 'lb',
   mode: 'rate',
 });
-const packaged = (art, name, unit, traits = []) => ({
+const packaged = (art, name, unit, traits = [], traitArt = {}) => ({
   art,
   name,
   traits,
-  traitArt: {},
+  traitArt,
   unit,
   mode: 'size',
 });
@@ -71,6 +71,17 @@ const CATALOG = [
     ],
   },
   {
+    title: 'Deli',
+    items: [
+      {
+        ...byWeight('deliMeat', 'Deli slices', [
+          ['Ham', 'Turkey', 'Chicken', 'Roast beef', 'Salami', 'Pastrami', 'Prosciutto', 'Bologna'],
+        ]),
+        unit: '100g',
+      },
+    ],
+  },
+  {
     title: 'Seafood',
     items: [
       byWeight('fish', 'Salmon', [['Atlantic', 'Sockeye'], FROZEN]),
@@ -101,6 +112,7 @@ const CATALOG = [
         Baby: 'babyPotatoes',
       }),
       byWeight('onions', 'Onions', [['Yellow', 'Red', 'White', 'Spanish']]),
+      byWeight('bellPepper', 'Bell peppers', [['Red', 'Green', 'Yellow', 'Orange']]),
       byBunch('greenOnions', 'Green onions'),
       byBunch('cilantro', 'Cilantro'),
       byBunch('parsley', 'Parsley', [['Curly', 'Italian']], {Italian: 'parsleyItalian'}),
@@ -112,8 +124,60 @@ const CATALOG = [
     title: 'Pantry',
     items: [
       packaged('rice', 'Rice', 'kg', [
-        ['Long grain', 'Short grain', 'Basmati', 'Jasmine'],
+        [
+          'Long grain',
+          'Short grain',
+          'Basmati',
+          'Jasmine',
+          'Sushi',
+          'Calrose',
+          'Arborio',
+          'Parboiled',
+          'Sticky',
+          'Wild',
+        ],
         ['White', 'Brown'],
+      ]),
+      packaged(
+        'penne',
+        'Pasta',
+        'g',
+        [
+          [
+            'Spaghetti',
+            'Penne',
+            'Fusilli',
+            'Farfalle',
+            'Macaroni',
+            'Shells',
+            'Lasagna',
+            'Linguine',
+            'Rigatoni',
+          ],
+          ['Fresh'],
+        ],
+        {
+          Spaghetti: 'spaghetti',
+          Linguine: 'spaghetti',
+          Fusilli: 'fusilli',
+          Farfalle: 'farfalle',
+          Macaroni: 'macaroni',
+          Shells: 'pastaShells',
+          Lasagna: 'lasagna',
+        },
+      ),
+      packaged('flour', 'Flour', 'kg', [
+        [
+          'All-purpose',
+          'Bread',
+          'Whole wheat',
+          'Cake and pastry',
+          'Self-rising',
+          '00',
+          'Rye',
+          'Almond',
+        ],
+        ['Bleached', 'Unbleached'],
       ]),
       packaged('oliveOil', 'Olive oil', 'l', [['Extra virgin']]),
       packaged('coffee', 'Coffee beans', 'g'),

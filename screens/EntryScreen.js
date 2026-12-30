@@ -16,8 +16,10 @@ import ItemPicture from '../components/ItemPicture';
 import PriceTag from '../components/PriceTag';
 import {Chips, Field, Header, PrimaryButton, Segmented, TextButton} from '../components/ui';
 import {findInCatalog, toggleTrait, traitsFor} from '../data/catalog';
+import PickIconScreen from './PickIconScreen';
 import PickItemScreen from './PickItemScreen';
 import {PRICE_FONT, useColors} from '../theme';
+import {chosenIcons} from '../utils/icons';
 import {
   clean,
   compare,
@@ -158,6 +160,9 @@ const EntryScreen = ({
   );
   const [unit, setUnit] = useState(start.unit);
   const [choosing, setChoosing] = useState(!record && !initialItem);
+  // A new item's name while its icon is being chosen, then the icon.
+  const [naming, setNaming] = useState(null);
+  const [newIcon, setNewIcon] = useState(null);
   const [sale, setSale] = useState(!!record?.sale);
   const [saving, setSaving] = useState(false);
 
@@ -176,17 +181,21 @@ const EntryScreen = ({
   const storeNames = useMemo(() => recentNames(prices, 'store'), [prices]);
 
   // Back from the menu returns to a half-filled form; with no item yet it leaves the screen.
-  const canCancelChoosing = choosing && item !== '';
+  const canCancelChoosing = choosing && (item !== '' || naming !== null);
   useEffect(() => {
     if (!canCancelChoosing) {
       return;
     }
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      setChoosing(false);
+      if (naming !== null) {
+        setNaming(null);
+      } else {
+        setChoosing(false);
+      }
       return true;
     });
     return () => subscription.remove();
-  }, [canCancelChoosing]);
+  }, [canCancelChoosing, naming]);
 
   // One still being typed counts, so saving without pressing Done doesn't lose it.
   const typedTrait = clean(ownTrait);
@@ -222,8 +231,10 @@ const EntryScreen = ({
     setTraits(next);
   };
 
-  const chooseItem = (name, named = []) => {
+  const chooseItem = (name, named = [], icon = null) => {
     setChoosing(false);
+    setNaming(null);
+    setNewIcon(icon);
     setItem(name);
     if (!sameName(name, item) || named.length > 0) {
       setTraits(named);
@@ -271,6 +282,7 @@ const EntryScreen = ({
 
   const save = async () => {
     setSaving(true);
+    const icon = newIcon || chosenIcons(prices).get(nameKey(item));
     const saved = await onSave({
       id: record?.id || newId(),
       item: existingName(others, 'item', item),
@@ -281,6 +293,7 @@ const EntryScreen = ({
       date: record?.date || new Date().toISOString(),
       ...(sale && {sale: true}),
       ...(traits.length > 0 && {traits}),
+      ...(icon && {icon}),
     });
     if (!saved) {
       setSaving(false);
@@ -293,12 +306,23 @@ const EntryScreen = ({
       {text: 'Delete', style: 'destructive', onPress: () => onDelete(record)},
     ]);
 
+  if (choosing && naming !== null) {
+    return (
+      <PickIconScreen
+        name={naming}
+        onPick={icon => chooseItem(naming, [], icon)}
+        onBack={() => setNaming(null)}
+      />
+    );
+  }
+
   if (choosing) {
     return (
       <PickItemScreen
         names={itemNames}
         initialQuery={initialQuery}
         onPick={chooseItem}
+        onNew={setNaming}
         onBack={item ? () => setChoosing(false) : onBack}
       />
     );
@@ -319,7 +343,7 @@ const EntryScreen = ({
           accessibilityRole="button"
           accessibilityLabel={`Item: ${item}. Change`}
           style={({pressed}) => [styles.item, {opacity: pressed ? 0.6 : 1}]}>
-          <ItemPicture name={item} traits={traits} size={48} />
+          <ItemPicture name={item} traits={traits} icon={newIcon} size={48} />
           <Text style={[styles.itemName, {color: c.ink}]}>{item}</Text>
           <Text style={[styles.change, {color: c.muted}]}>Change</Text>
         </Pressable>

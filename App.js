@@ -4,11 +4,13 @@ import {PrimaryButton} from './components/ui';
 import EntryScreen from './screens/EntryScreen';
 import HomeScreen from './screens/HomeScreen';
 import ItemScreen from './screens/ItemScreen';
+import PickIconScreen from './screens/PickIconScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import {loadPrices, loadTheme, savePrices, saveTheme} from './storage/storage';
 import {applyTheme, useColors} from './theme';
 import {exportBackup, importBackup} from './utils/backup';
-import {baseKey, groupItems, itemKey} from './utils/prices';
+import {chosenIcons, IconContext} from './utils/icons';
+import {baseKey, groupItems, itemKey, sameName} from './utils/prices';
 
 const DEFAULT_VIEW_UNITS = {weight: 'lb', volume: 'l', count: 'each'};
 
@@ -52,6 +54,7 @@ const App = () => {
   }, [stack.length, pop]);
 
   const items = useMemo(() => groupItems(prices || []), [prices]);
+  const icons = useMemo(() => chosenIcons(prices || []), [prices]);
 
   /** Stores the new list, and only shows it once it's safely saved. */
   const update = async next => {
@@ -79,6 +82,33 @@ const App = () => {
       const base = baseKey(record);
       const left = next.some(p => baseKey(p) === base);
       setStack(left ? [{name: 'item', base, key: itemKey(record)}] : []);
+    }
+  };
+
+  const changeIcon = async (name, key) => {
+    const changed = await update(
+      prices.map(record => {
+        if (!sameName(record.item, name)) {
+          return record;
+        }
+        const {icon, ...rest} = record;
+        return key ? {...rest, icon: key} : rest;
+      }),
+    );
+    if (changed) {
+      pop();
+    }
+  };
+
+  const openItem = item => push({name: 'item', base: item.baseKey, key: item.key});
+
+  /** Opens an item's profile, at the kind recorded last. With no prices yet, starts its first. */
+  const pickItem = name => {
+    const recorded = items.find(item => sameName(item.name, name));
+    if (recorded) {
+      openItem(recorded);
+    } else {
+      push({name: 'entry', item: name});
     }
   };
 
@@ -120,6 +150,15 @@ const App = () => {
         />
       );
     }
+    if (screen?.name === 'icon') {
+      return (
+        <PickIconScreen
+          name={screen.item}
+          onPick={key => changeIcon(screen.item, key)}
+          onBack={pop}
+        />
+      );
+    }
     const kinds = items.filter(i => i.baseKey === screen?.base);
     const item = kinds.find(i => i.key === screen.key) || kinds[0];
     if (item) {
@@ -134,6 +173,7 @@ const App = () => {
           onBack={pop}
           onAdd={() => push({name: 'entry', item: item.name, traits: item.traits})}
           onEdit={record => push({name: 'entry', record})}
+          onIcon={() => push({name: 'icon', item: item.name})}
         />
       );
     }
@@ -143,8 +183,8 @@ const App = () => {
         view={homeView}
         onView={setHomeView}
         unitFor={i => viewUnits[i.dimension]}
-        onOpen={i => push({name: 'item', base: i.baseKey, key: i.key})}
-        onQuickPick={name => push({name: 'entry', item: name})}
+        onOpen={openItem}
+        onQuickPick={pickItem}
         onAdd={name => push({name: 'entry', query: name})}
         onSettings={() => push({name: 'settings'})}
       />
@@ -154,7 +194,7 @@ const App = () => {
   return (
     <>
       <StatusBar barStyle={c.bg === '#FFFFFF' ? 'dark-content' : 'light-content'} />
-      {renderScreen()}
+      <IconContext.Provider value={icons}>{renderScreen()}</IconContext.Provider>
     </>
   );
 };

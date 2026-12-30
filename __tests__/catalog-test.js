@@ -1,13 +1,14 @@
 import ART from '../data/art';
 import {CATALOG, artFor, findInCatalog, matchItem, quickPicks, toggleTrait} from '../data/catalog';
+import {drawingOf} from '../utils/icons';
 import {UNITS} from '../utils/units';
 
 const items = CATALOG.flatMap(section => section.items);
 
 it('gives every item a drawing and a valid way to price it', () => {
-  expect(
-    [...new Set(items.flatMap(item => [item.art, ...Object.values(item.traitArt)]))].sort(),
-  ).toEqual(Object.keys(ART).sort());
+  const used = items.flatMap(item => [item.art, ...Object.values(item.traitArt)]);
+  used.forEach(key => expect(drawingOf(key)).toMatch(/^M/));
+  expect(used).toEqual(expect.arrayContaining(Object.keys(ART)));
   expect(new Set(items.map(item => item.name)).size).toBe(items.length);
   items.forEach(item => {
     expect(UNITS[item.unit][item.mode]).toBe(true);
@@ -51,4 +52,10 @@ it('understands qualifiers in a search', () => {
   expect(matchItem('Rice', 'basm')).toEqual({traits: [], exact: false});
   expect(matchItem('Milk', 'red onions')).toBeNull();
   expect(matchItem('Milk', '')).toEqual({traits: [], exact: true});
+});
+
+it('finds kinds of peppers, flour and deli meat by searching for them', () => {
+  expect(matchItem('Bell peppers', 'red bell peppers')).toEqual({traits: ['Red'], exact: true});
+  expect(matchItem('Flour', 'bread flour')).toEqual({traits: ['Bread'], exact: true});
+  expect(matchItem('Deli slices', 'turkey').traits).toEqual(['Turkey']);
 });
