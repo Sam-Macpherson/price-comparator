@@ -1,8 +1,7 @@
 import React, {forwardRef, useState} from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
 import Svg, {Path} from 'react-native-svg';
-import {PRICE_FONT, useColors} from '../theme';
-import {formatMoney, rateIn, UNITS} from '../utils/units';
+import {useColors} from '../theme';
 
 const PrimaryButton = ({text, onPress, disabled}) => {
   const c = useColors();
@@ -152,38 +151,6 @@ const Chips = ({options, value, onChange, style}) => {
   );
 };
 
-/** The shelf tag: one rate printed large, with the same rate in other units beneath it. */
-const PriceTag = ({title, rate, unit, otherUnits, footer}) => {
-  const c = useColors();
-  return (
-    <View style={[styles.tag, {backgroundColor: c.orange}]}>
-      <View style={[styles.hole, {backgroundColor: c.bg}]} />
-      <Text style={[styles.tagTitle, {color: c.onOrange}]} numberOfLines={1}>
-        {title}
-      </Text>
-      <View style={styles.tagMain}>
-        <Text style={[styles.tagPrice, {color: c.onOrange}]} numberOfLines={1} adjustsFontSizeToFit>
-          {formatMoney(rateIn(rate, unit))}
-          <Text style={styles.tagUnit}>
-            {unit === 'each' ? ' each' : ` / ${UNITS[unit].label}`}
-          </Text>
-        </Text>
-      </View>
-      <View style={styles.tagOthers}>
-        {otherUnits.map(other => (
-          <View key={other}>
-            <Text style={[styles.otherPrice, {color: c.onOrange}]}>
-              {formatMoney(rateIn(rate, other))}
-            </Text>
-            <Text style={[styles.otherUnit, {color: c.onOrange}]}>{UNITS[other].label}</Text>
-          </View>
-        ))}
-      </View>
-      {footer && <Text style={[styles.tagFooter, {color: c.onOrange}]}>{footer}</Text>}
-    </View>
-  );
-};
-
 const styles = StyleSheet.create({
   primary: {height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center'},
   primaryText: {fontSize: 18, fontWeight: '700'},
@@ -215,23 +182,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipText: {fontSize: 15, fontWeight: '600'},
-  tag: {
-    borderRadius: 18,
-    borderTopLeftRadius: 44,
-    borderBottomLeftRadius: 44,
-    paddingVertical: 18,
-    paddingLeft: 56,
-    paddingRight: 18,
-  },
-  hole: {position: 'absolute', left: 20, top: '50%', width: 18, height: 18, borderRadius: 9},
-  tagTitle: {fontSize: 16, fontWeight: '700'},
-  tagMain: {marginTop: 2},
-  tagPrice: {...PRICE_FONT, fontSize: 52, lineHeight: 60},
-  tagUnit: {fontSize: 22},
-  tagOthers: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 8, marginTop: 6},
-  otherPrice: {...PRICE_FONT, fontSize: 20},
-  otherUnit: {fontSize: 13, fontWeight: '500'},
-  tagFooter: {fontSize: 14, fontWeight: '500', marginTop: 10},
 });
 
-export {PrimaryButton, SecondaryButton, TextButton, Header, Field, Segmented, Chips, PriceTag};
+export {PrimaryButton, SecondaryButton, TextButton, Header, Field, Segmented, Chips};

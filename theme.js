@@ -1,12 +1,15 @@
 import {Appearance, useColorScheme} from 'react-native';
 
-// Orange is reserved for the price tag and the main action. ON_ORANGE is used on it in both themes.
+// Bright orange is reserved for the main action; the price tag is a softer shade of it. ON_ORANGE is used on it in both themes.
 // `lines` color stores in charts, in a fixed order checked for color blindness on each `bg`.
 const LIGHT = {
   bg: '#FFFFFF',
   orange: '#FF6B0A',
   orangePressed: '#E85C00',
   onOrange: '#1F1410',
+  tag: '#FFC592',
+  tagLine: '#D98B4B',
+  string: '#6B3A1E',
   soft: '#FFF0E4',
   line: '#F0DFD2',
   ink: '#1F1410',
@@ -23,6 +26,9 @@ const DARK = {
   orange: '#FF7A1F',
   orangePressed: '#FF9447',
   onOrange: '#1F1410',
+  tag: '#F0B080',
+  tagLine: '#B8713A',
+  string: '#FFF3EA',
   soft: '#2A1D15',
   line: '#3A2A20',
   ink: '#FFF3EA',

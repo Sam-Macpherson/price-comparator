@@ -12,15 +12,8 @@ import {
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import ItemPicture from '../components/ItemPicture';
-import {
-  Chips,
-  Field,
-  Header,
-  PriceTag,
-  PrimaryButton,
-  Segmented,
-  TextButton,
-} from '../components/ui';
+import PriceTag from '../components/PriceTag';
+import {Chips, Field, Header, PrimaryButton, Segmented, TextButton} from '../components/ui';
 import {findInCatalog} from '../data/catalog';
 import PickItemScreen from './PickItemScreen';
 import {PRICE_FONT, useColors} from '../theme';
