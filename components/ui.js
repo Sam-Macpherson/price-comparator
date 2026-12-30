@@ -121,9 +121,31 @@ const Segmented = ({options, value, onChange}) => {
   );
 };
 
-/** Row of options that scrolls sideways when it doesn't fit. */
-const Chips = ({options, value, onChange, style}) => {
+/**
+ * Row of options that scrolls sideways when it doesn't fit, or runs onto more lines with `wrap`.
+ * `value` is the chosen option, or an array of them.
+ */
+const Chips = ({options, value, onChange, wrap, style}) => {
   const c = useColors();
+  const chips = options.map(option => {
+    const selected = Array.isArray(value) ? value.includes(option.value) : option.value === value;
+    return (
+      <Pressable
+        key={option.value}
+        onPress={() => onChange(option.value)}
+        accessibilityRole="button"
+        accessibilityState={{selected}}
+        style={[
+          styles.chip,
+          {borderColor: selected ? c.ink : c.line, backgroundColor: selected ? c.ink : c.bg},
+        ]}>
+        <Text style={[styles.chipText, {color: selected ? c.bg : c.ink}]}>{option.label}</Text>
+      </Pressable>
+    );
+  });
+  if (wrap) {
+    return <View style={[styles.chipWrap, style]}>{chips}</View>;
+  }
   return (
     <ScrollView
       horizontal
@@ -131,22 +153,7 @@ const Chips = ({options, value, onChange, style}) => {
       keyboardShouldPersistTaps="handled"
       style={[styles.chipScroll, style]}
       contentContainerStyle={styles.chips}>
-      {options.map(option => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            onPress={() => onChange(option.value)}
-            accessibilityRole="button"
-            accessibilityState={{selected}}
-            style={[
-              styles.chip,
-              {borderColor: selected ? c.ink : c.line, backgroundColor: selected ? c.ink : c.bg},
-            ]}>
-            <Text style={[styles.chipText, {color: selected ? c.bg : c.ink}]}>{option.label}</Text>
-          </Pressable>
-        );
-      })}
+      {chips}
     </ScrollView>
   );
 };
@@ -173,6 +180,7 @@ const styles = StyleSheet.create({
   segmented: {flexDirection: 'row', height: 48, borderRadius: 14, padding: 4},
   segment: {flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center'},
   chipScroll: {flexGrow: 0, marginHorizontal: -20},
+  chipWrap: {flexDirection: 'row', flexWrap: 'wrap', gap: 8},
   chips: {gap: 8, paddingHorizontal: 20},
   chip: {
     minHeight: 44,

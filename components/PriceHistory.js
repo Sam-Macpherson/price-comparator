@@ -9,7 +9,10 @@ import {formatMoney, formatRate, UNITS} from '../utils/units';
 const HEIGHT = 220;
 const PAD = {top: 12, right: 12, bottom: 28, left: 56};
 
-const changeText = change => {
+const changeText = (change, sale) => {
+  if (sale) {
+    return 'on sale';
+  }
   if (change === null) {
     return 'first price here';
   }
@@ -19,7 +22,10 @@ const changeText = change => {
   return `${change > 0 ? 'up' : 'down'} ${Math.abs(change)}% since last time`;
 };
 
-/** Price over time with a line per store. Touch or drag to read a recorded price. */
+/**
+ * Price over time with a line per store. Sales are hollow dots off the line, which follows regular
+ * prices. Touch or drag to read a recorded price.
+ */
 const PriceHistory = ({records, unit}) => {
   const c = useColors();
   const [width, setWidth] = useState(0);
@@ -40,6 +46,7 @@ const PriceHistory = ({records, unit}) => {
     );
   }
 
+  const hasSales = records.some(record => record.sale);
   const base = UNITS[unit].base;
   const values = points.map(p => p.rate * base);
   const ticks = niceTicks(Math.min(...values), Math.max(...values));
@@ -69,7 +76,7 @@ const PriceHistory = ({records, unit}) => {
           </Text>
           <Text style={[styles.detail, {color: c.muted}]}>
             {selected.line.store}, {formatDate(selected.record.date)},{' '}
-            {changeText(changeAt(selected.line, selected.id))}
+            {changeText(changeAt(selected.line, selected.id), selected.record.sale)}
           </Text>
         </View>
       </View>
@@ -127,6 +134,7 @@ const PriceHistory = ({records, unit}) => {
               <Path
                 key={line.store}
                 d={line.points
+                  .filter(p => !p.record.sale)
                   .map(
                     (p, i) =>
                       `${i ? 'L' : 'M'}${x(p.time).toFixed(1)},${y(p.rate * base).toFixed(1)}`,
@@ -145,15 +153,15 @@ const PriceHistory = ({records, unit}) => {
                 cx={x(p.time)}
                 cy={y(p.rate * base)}
                 r={p.id === selected.id ? 7 : 4.5}
-                fill={p.line.color}
-                stroke={c.bg}
+                fill={p.record.sale ? c.bg : p.line.color}
+                stroke={p.record.sale ? p.line.color : c.bg}
                 strokeWidth={2}
               />
             ))}
           </Svg>
         )}
       </View>
-      {series.length > 1 && (
+      {(series.length > 1 || hasSales) && (
         <View style={styles.legend}>
           {series.map(line => (
             <View key={line.store} style={styles.legendItem}>
@@ -161,6 +169,12 @@ const PriceHistory = ({records, unit}) => {
               <Text style={[styles.detail, {color: c.ink}]}>{line.store}</Text>
             </View>
           ))}
+          {hasSales && (
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, styles.legendSale, {borderColor: c.ink}]} />
+              <Text style={[styles.detail, {color: c.ink}]}>On sale</Text>
+            </View>
+          )}
         </View>
       )}
     </View>
@@ -177,6 +191,7 @@ const styles = StyleSheet.create({
   chart: {height: HEIGHT},
   legend: {flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6, marginTop: 8},
   legendItem: {flexDirection: 'row', alignItems: 'center'},
+  legendSale: {borderWidth: 2},
   legendDot: {width: 10, height: 10, borderRadius: 5, marginRight: 7},
 });
 

@@ -2,25 +2,93 @@ import {baseRate, dimensionOf, UNITS} from './units';
 
 /**
  * A record is {id, item, store, price, quantity, unit, date}: `price` dollars bought `quantity` of
- * `unit` on ISO `date`. A shelf rate such as $14.99/lb is a quantity of 1.
+ * `unit` on ISO `date`. A shelf rate such as $14.99/lb is a quantity of 1. `sale` is true when it was
+ * a sale price, and absent otherwise. `traits` lists qualifiers such as "Cap off", if it has any.
  */
 const clean = name => name.trim().replace(/\s+/g, ' ');
-const sameName = (a, b) => clean(a).toLowerCase() === clean(b).toLowerCase();
+/** A name without capitals, accents or punctuation, so "Zayres" and "Zayre's" are one store. */
+const nameKey = name => {
+  const plain = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'\u2018\u2019`]|\.(?!\d)/g, '')
+    .replace(/[-\u2013&,/]/g, ' ');
+  return clean(plain) || clean(name);
+};
+const sameName = (a, b) => nameKey(a) === nameKey(b);
 const newestFirst = (a, b) => b.date.localeCompare(a.date);
 
 /** Weight and volume can't be compared, so the same name in each is a separate item. */
-const itemKey = record => `${dimensionOf(record)}:${clean(record.item).toLowerCase()}`;
+const baseKey = record => `${dimensionOf(record)}:${nameKey(record.item)}`;
 
-/** The newest record from each store, cheapest first. */
+/** Each set of qualifiers is priced on its own, so wagyu is never compared with regular ribeye. */
+const itemKey = record => [baseKey(record), ...(record.traits || []).map(nameKey).sort()].join('|');
+
+/** The newest price for an item at a store, for exactly these qualifiers if they're given. */
+const lastAt = (records, {item, store, traits}) =>
+  records
+    .filter(
+      r =>
+        sameName(r.item, item) &&
+        sameName(r.store, store) &&
+        (!traits || itemKey(r) === itemKey({...r, traits})),
+    )
+    .sort(newestFirst)[0];
+
+const fullName = ({item, traits = []}) => [item, ...traits].join(', ');
+
+/**
+ * What each store usually charges: its newest regular price, cheapest first. Stores only ever seen
+ * on sale come last, so a passing sale is never taken for the price to beat.
+ */
 const currentByStore = records => {
   const stores = new Map();
-  [...records].sort(newestFirst).forEach(record => {
-    const key = clean(record.store).toLowerCase();
-    if (!stores.has(key)) {
-      stores.set(key, record);
-    }
-  });
-  return [...stores.values()].sort((a, b) => baseRate(a) - baseRate(b));
+  [...records]
+    .sort((a, b) => Number(!!a.sale) - Number(!!b.sale) || newestFirst(a, b))
+    .forEach(record => {
+      const key = nameKey(record.store);
+      if (!stores.has(key)) {
+        stores.set(key, record);
+      }
+    });
+  return [...stores.values()].sort(
+    (a, b) => Number(!!a.sale) - Number(!!b.sale) || baseRate(a) - baseRate(b),
+  );
+};
+
+/** The store's regular price around the time of a sale: the last one before it, else the next. */
+const usualFor = (sale, records) => {
+  const regular = records
+    .filter(record => !record.sale && sameName(record.store, sale.store))
+    .sort(newestFirst);
+  return regular.find(record => record.date <= sale.date) || regular[regular.length - 1];
+};
+
+/** Every sale, newest first, with the percent off the store's usual price where that's known. */
+const salesOf = records =>
+  records
+    .filter(record => record.sale)
+    .sort(newestFirst)
+    .map(record => {
+      const usual = usualFor(record, records);
+      const off = usual ? Math.round((1 - baseRate(record) / baseRate(usual)) * 100) : null;
+      return {record, off: off > 0 ? off : null};
+    });
+
+const lowestSale = records =>
+  records.filter(record => record.sale).sort((a, b) => baseRate(a) - baseRate(b))[0];
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Average days between sales, once there are at least three on different days; otherwise null. */
+const daysBetweenSales = records => {
+  const days = new Set(
+    records.filter(record => record.sale).map(r => new Date(r.date).setHours(0, 0, 0, 0)),
+  );
+  if (days.size < 3) {
+    return null;
+  }
+  return Math.round((Math.max(...days) - Math.min(...days)) / DAY / (days.size - 1));
 };
 
 /** Items with their records, most recently recorded first. */
@@ -29,11 +97,22 @@ const groupItems = records => {
   [...records].sort(newestFirst).forEach(record => {
     const key = itemKey(record);
     if (!groups.has(key)) {
-      groups.set(key, {key, name: record.item, dimension: dimensionOf(record), records: []});
+      groups.set(key, {
+        key,
+        baseKey: baseKey(record),
+        name: record.item,
+        traits: record.traits || [],
+        dimension: dimensionOf(record),
+        records: [],
+      });
     }
     groups.get(key).records.push(record);
   });
-  return [...groups.values()].map(group => ({...group, stores: currentByStore(group.records)}));
+  return [...groups.values()].map(group => ({
+    ...group,
+    stores: currentByStore(group.records),
+    sales: salesOf(group.records),
+  }));
 };
 
 /** Distinct names of a field, most recently used first. */
@@ -97,6 +176,8 @@ const isRecord = r =>
   isPositive(r.price) &&
   isPositive(r.quantity) &&
   Object.hasOwn(UNITS, r.unit) &&
+  (r.sale === undefined || typeof r.sale === 'boolean') &&
+  (r.traits === undefined || (Array.isArray(r.traits) && r.traits.every(isName))) &&
   typeof r.date === 'string' &&
   !Number.isNaN(Date.parse(r.date));
 
@@ -125,9 +206,16 @@ const mergePrices = (existing, incoming) => {
 };
 
 export {
+  clean,
+  nameKey,
+  baseKey,
   itemKey,
+  fullName,
+  lastAt,
   sameName,
   currentByStore,
+  lowestSale,
+  daysBetweenSales,
   groupItems,
   recentNames,
   existingName,

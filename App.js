@@ -8,7 +8,7 @@ import SettingsScreen from './screens/SettingsScreen';
 import {loadPrices, loadTheme, savePrices, saveTheme} from './storage/storage';
 import {applyTheme, useColors} from './theme';
 import {exportBackup, importBackup} from './utils/backup';
-import {groupItems, itemKey} from './utils/prices';
+import {baseKey, groupItems, itemKey} from './utils/prices';
 
 const DEFAULT_VIEW_UNITS = {weight: 'lb', volume: 'l', count: 'each'};
 
@@ -16,9 +16,10 @@ const App = () => {
   const c = useColors();
   const [prices, setPrices] = useState(null);
   const [themeChoice, setThemeChoice] = useState(null);
+  const [homeView, setHomeView] = useState('recent');
   const [failed, setFailed] = useState(false);
   const [viewUnits, setViewUnits] = useState(DEFAULT_VIEW_UNITS);
-  // Screens above home, e.g. [{name: 'item', key}, {name: 'entry', record}].
+  // Screens above home, e.g. [{name: 'item', base, key}, {name: 'entry', record}].
   const [stack, setStack] = useState([]);
   const screen = stack[stack.length - 1];
 
@@ -67,7 +68,7 @@ const App = () => {
   const save = async record => {
     const saved = await update([...prices.filter(p => p.id !== record.id), record]);
     if (saved) {
-      setStack([{name: 'item', key: itemKey(record)}]);
+      setStack([{name: 'item', base: baseKey(record), key: itemKey(record)}]);
     }
     return saved;
   };
@@ -75,8 +76,9 @@ const App = () => {
   const remove = async record => {
     const next = prices.filter(p => p.id !== record.id);
     if (await update(next)) {
-      const key = itemKey(record);
-      setStack(next.some(p => itemKey(p) === key) ? [{name: 'item', key}] : []);
+      const base = baseKey(record);
+      const left = next.some(p => baseKey(p) === base);
+      setStack(left ? [{name: 'item', base, key: itemKey(record)}] : []);
     }
   };
 
@@ -98,6 +100,7 @@ const App = () => {
           prices={prices}
           record={screen.record}
           initialItem={screen.item}
+          initialTraits={screen.traits}
           initialQuery={screen.query}
           onBack={pop}
           onSave={save}
@@ -117,16 +120,19 @@ const App = () => {
         />
       );
     }
-    const item = screen && items.find(i => i.key === screen.key);
+    const kinds = items.filter(i => i.baseKey === screen?.base);
+    const item = kinds.find(i => i.key === screen.key) || kinds[0];
     if (item) {
       const unit = viewUnits[item.dimension];
       return (
         <ItemScreen
           item={item}
+          kinds={kinds}
+          onKind={i => setStack([...stack.slice(0, -1), {...screen, key: i.key}])}
           unit={unit}
           onUnit={next => setViewUnits({...viewUnits, [item.dimension]: next})}
           onBack={pop}
-          onAdd={() => push({name: 'entry', item: item.name})}
+          onAdd={() => push({name: 'entry', item: item.name, traits: item.traits})}
           onEdit={record => push({name: 'entry', record})}
         />
       );
@@ -134,8 +140,11 @@ const App = () => {
     return (
       <HomeScreen
         prices={prices}
+        view={homeView}
+        onView={setHomeView}
         unitFor={i => viewUnits[i.dimension]}
-        onOpen={i => push({name: 'item', key: i.key})}
+        onOpen={i => push({name: 'item', base: i.baseKey, key: i.key})}
+        onQuickPick={name => push({name: 'entry', item: name})}
         onAdd={name => push({name: 'entry', query: name})}
         onSettings={() => push({name: 'settings'})}
       />

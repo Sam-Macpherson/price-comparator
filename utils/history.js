@@ -21,23 +21,28 @@ const storeSeries = records => {
   return series;
 };
 
+/** The average leaves sales out, so it reflects what the item normally costs. */
 const priceStats = records => {
   const sorted = [...records].sort((a, b) => baseRate(a) - baseRate(b));
-  const total = records.reduce((sum, record) => sum + baseRate(record), 0);
+  const regular = records.filter(record => !record.sale);
+  const counted = regular.length > 0 ? regular : records;
+  const total = counted.reduce((sum, record) => sum + baseRate(record), 0);
   return {
     lowest: sorted[0],
     highest: sorted[sorted.length - 1],
-    average: total / records.length,
+    average: total / counted.length,
+    averageCount: counted.length,
   };
 };
 
-/** Whole-percent change from a store's previous price to the given point; null for its first. */
+/** Whole-percent change from a store's previous regular price; null for its first, or a sale. */
 const changeAt = (line, id) => {
-  const index = line.points.findIndex(point => point.id === id);
+  const points = line.points.filter(point => !point.record.sale);
+  const index = points.findIndex(point => point.id === id);
   if (index < 1) {
     return null;
   }
-  return Math.round((line.points[index].rate / line.points[index - 1].rate - 1) * 100);
+  return Math.round((points[index].rate / points[index - 1].rate - 1) * 100);
 };
 
 /** Round-numbered axis covering the values. Doesn't start at zero, so small moves stay visible. */

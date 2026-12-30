@@ -4,6 +4,7 @@ import {
   currentByStore,
   existingName,
   groupItems,
+  lastAt,
   mergePrices,
   parseBackup,
   serializeBackup,
@@ -82,9 +83,34 @@ describe('prices', () => {
     ]);
   });
 
+  it('prices each set of qualifiers separately under one item', () => {
+    const wagyu = record(6, 'Costco', 60, 'lb', {traits: ['Wagyu', 'Cap off']});
+    const same = record(7, 'Safeway', 70, 'lb', {traits: ['cap off', 'wagyu']});
+    const groups = groupItems([...prices, wagyu, same]);
+    expect(groups.map(g => g.records.length)).toEqual([2, 4]);
+    expect(groups[0].baseKey).toBe(groups[1].baseKey);
+    const saved = [{...wagyu, id: 'w'}];
+    expect(parseBackup(serializeBackup(saved))).toEqual(saved);
+    expect(() => parseBackup(serializeBackup([{...saved[0], traits: 'Wagyu'}]))).toThrow(/damaged/);
+  });
+
+  it('finds how a store last priced an item', () => {
+    const wagyu = record(6, 'Costco', 60, '100g', {traits: ['Wagyu']});
+    const all = [...prices, wagyu];
+    expect(lastAt(all, {item: 'ribeye', store: 'costco'})).toBe(wagyu);
+    expect(lastAt(all, {item: 'Ribeye', store: 'Costco', traits: []}).id).toBe(3);
+    expect(lastAt(all, {item: 'Ribeye', store: 'Walmart'})).toBeUndefined();
+  });
+
   it('reuses existing spelling', () => {
     expect(existingName(prices, 'item', ' ribeye ')).toBe('Ribeye');
     expect(existingName(prices, 'store', 'No  Frills')).toBe('No Frills');
+    const zayres = [record(1, 'Zayre’s', 5), record(2, 'Métro', 5), record(3, 'No-Frills', 5)];
+    expect(existingName(zayres, 'store', 'zayres')).toBe('Zayre’s');
+    expect(existingName(zayres, 'store', "ZAYRE'S")).toBe('Zayre’s');
+    expect(existingName(zayres, 'store', 'metro')).toBe('Métro');
+    expect(existingName(zayres, 'store', 'no frills')).toBe('No-Frills');
+    expect(currentByStore([...zayres, record(4, 'Zayres', 6)])).toHaveLength(3);
   });
 
   it('round-trips backups without duplicating', () => {

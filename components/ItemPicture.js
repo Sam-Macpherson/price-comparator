@@ -2,14 +2,14 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import Svg, {Path} from 'react-native-svg';
 import ART from '../data/art';
-import {findInCatalog} from '../data/catalog';
+import {artFor} from '../data/catalog';
 import {PRICE_FONT, useColors} from '../theme';
 
 /** The line icon for an item, or its first letter if there isn't one. */
-const ItemPicture = ({name, size = 40}) => {
+const ItemPicture = ({name, traits, size = 40}) => {
   const c = useColors();
-  const known = findInCatalog(name);
-  if (!known) {
+  const art = artFor(name, traits);
+  if (!art) {
     return (
       <View style={[styles.letterBox, {width: size, height: size}]}>
         <Text style={[styles.letter, {color: c.ink, fontSize: size * 0.7}]}>
@@ -21,9 +21,9 @@ const ItemPicture = ({name, size = 40}) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path
-        d={ART[known.art]}
+        d={ART[art]}
         stroke={c.ink}
-        strokeWidth={1.5}
+        strokeWidth={1.1}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
